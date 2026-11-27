@@ -674,6 +674,7 @@ void AsyncMqttClient::_onPubAck(uint16_t packetId) {
     _head->release();
     log_i("PUB released");
   }
+  _handleQueue();  // HSI patch 4: send what waited behind this QoS 1 PUBLISH now, not on the next ack / 500 ms poll
 
   for (auto callback : _onPublishUserCallbacks) callback(packetId);
 }
@@ -706,6 +707,7 @@ void AsyncMqttClient::_onPubComp(uint16_t packetId) {
     _head->release();
     log_i("PUBREL released");
   }
+  _handleQueue();  // HSI patch 4: the same for QoS 2 (PUBCOMP)
 
   for (auto callback : _onPublishUserCallbacks) callback(packetId);
 }

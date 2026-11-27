@@ -3,7 +3,10 @@
 The one MQTT library for the HSI Modbus, DMX and KNX gateways (and, if decided, Morteza 90111).
 Use the tag, never a branch:
 
-    lib_deps = https://github.com/HSI-Lighting/async-mqtt-client.git#hsi-v1.0.0
+    lib_deps = https://github.com/HSI-Lighting/async-mqtt-client.git#hsi-v1.0.1
+
+(`hsi-v1.0.0` = patches 1-3; `hsi-v1.0.1` adds patch 4, 2026-11-27. Products still on `hsi-v1.0.0` have the 500 ms
+reply stall of patch 4 until they move.)
 
 Base: marvinroger/async-mqtt-client `develop` @ e9cc6ca (2026-10-28). It already contains the fix from
 fatemiAmir/async-mqtt-client 95414a2 (ping deadline erased by sends), in a fuller form (upstream 6337097,
@@ -16,6 +19,7 @@ HSI patches on top (branch `hsi`):
 | 1 | `_onData` | unknown packet type or empty data -> null-pointer crash | Modbus 90122 lib copy |
 | 2 | `connect()` | connect refused at once -> stuck CONNECTING, never reconnects | Modbus 90122 2.0.8 |
 | 3 | `AsyncMqttClient.cpp` | one info log line per publish/ack (~1 line/s at CORE_DEBUG_LEVEL 3), partly from the AsyncTCP task; `-D HSI_MQTT_VERBOSE` brings them back | KNX bench 2026-11-13 |
+| 4 | `_onPubAck` / `_onPubComp` | the QoS 1/2 PUBLISH at the head is released but the queue is not run, so every packet queued behind it waits for the next TCP ack or the 500 ms AsyncTCP poll: replies 500 ms apart in a burst, 100-570 ms outliers on single replies (~4.5 %). Test `tests/puback_kick.cpp` | DMX Master 90108 bench 2026-11-27 (timing build) |
 
 ## Connection profile: `#include <HsiMqtt.h>`
 
@@ -32,7 +36,7 @@ Rules for the products using it (all learned in the field, see each product's CH
 - never block inside the callbacks: they run on the AsyncTCP task (DMX 3954e13);
 - `setServer(host, ...)` keeps the pointer, not a copy: keep the string alive (90111, DMX).
 
-To take a newer upstream: merge marvinroger `develop` into `hsi`, keep the two patches, bench-test, new tag.
+To take a newer upstream: merge marvinroger `develop` into `hsi`, keep the HSI patches (table above), bench-test, new tag.
 
 ## Moving a product onto this fork (for each product's own agent)
 
